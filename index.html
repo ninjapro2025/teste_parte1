@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arsenal Digital V2 - Terminal Hacker IA</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;700&display=swap');
+        body {
+            font-family: 'Roboto Mono', monospace; /* Fonte de terminal */
+            background-color: #0d1117; 
+            color: #00ff00; /* Texto neon verde padrão */
+            overflow-x: hidden;
+        }
+        
+        /* Estilos do Canvas de Matrix (VERDE DE VOLTA) */
+        #matrix-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -10;
+            opacity: 0.45; 
+        }
+
+        /* Estilos para o conteúdo ficar por cima do canvas */
+        .content-overlay {
+            position: relative;
+            z-index: 10;
+        }
+
+        /* Estilo de Terminal para as caixas de conteúdo */
+        .terminal-box {
+            background-color: rgba(0, 0, 0, 0.85); /* Fundo muito escuro */
+            border: 2px solid #00ff00; /* Borda neon verde padrão */
+            box-shadow: 0 0 10px rgba(0, 255, 0, 0.6); /* Sombra neon padrão */
+            /* Removido o padding fixo para controle responsivo via classes do Tailwind */
+            border-radius: 8px;
+            transition: transform 0.3s, box-shadow 0.3s;
+            height: 100%; 
+            display: flex;
+            flex-direction: column;
+        }
+        .terminal-box:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.8);
+        }
+        
+        /* Cores de Destaque Padrão */
+        .text-neon {
+            color: #00ff00; /* Neon Green */
+            text-shadow: 0 0 5px rgba(0, 255, 0, 0.8);
+        }
+
+        /* CTA Button (V2 Style) */
+        .cta-button {
+            background-color: #00ff00; 
+            color: #000;
+            font-weight: bold;
+            box-shadow: 0 0 10px rgba(0, 255, 0, 0.6);
+            transition: background-color 0.2s, box-shadow 0.2s;
+            border-radius: 8px; 
+        }
+        .cta-button:hover {
+            background-color: #00e500;
+            box-shadow: 0 0 15px rgba(0, 255, 0, 0.8);
+        }
+        
+        /* Estilo para a tag de desconto */
+        .discount-tag {
+            background-color: #00ff00; 
+            color: #000;
+            font-weight: bold;
+            box-shadow: 0 0 10px rgba(0, 255, 0, 0.6);
+        }
+        
+        /* Classes auxiliares para o V2 */
+        .text-secondary {
+            color: #90ee90; /* Um verde mais claro para subtítulos */
+        }
+
+        /* ======================================================= */
+        /* CORES ESPECÍFICAS POR FERRAMENTA */
+        /* ======================================================= */
+
+        .canva-color-text { color: #FF00FF !important; }
+        .canva-color-border { border-color: #FF00FF !important; box-shadow: 0 0 10px rgba(255, 0, 255, 0.6) !important; }
+        .canva-color-cta { background-color: #FF00FF !important; box-shadow: 0 0 10px rgba(255, 0, 255, 0.6) !important; color: #000 !important; }
+        .capcut-color-text { color: #FF007F !important; }
+        .capcut-color-border { border-color: #FF007F !important; box-shadow: 0 0 10px rgba(255, 0, 127, 0.6) !important; }
+        .capcut-color-cta { background-color: #FF007F !important; box-shadow: 0 0 10px rgba(255, 0, 127, 0.6) !important; color: #FFF !important; }
+        .gemini-color-text { color: #FFA500 !important; }
+        .gemini-color-border { border-color: #FFA500 !important; box-shadow: 0 0 10px rgba(255, 165, 0, 0.6) !important; }
+        .gemini-color-cta { background-color: #FFA500 !important; box-shadow: 0 0 10px rgba(255, 165, 0, 0.6) !important; color: #000 !important; }
+        .chatgpt-color-text { color: #A020F0 !important; }
+        .chatgpt-color-border { border-color: #A020F0 !important; box-shadow: 0 0 10px rgba(160, 32, 240, 0.6) !important; }
+        .chatgpt-color-cta { background-color: #A020F0 !important; box-shadow: 0 0 10px rgba(160, 32, 240, 0.6) !important; color: #FFF !important; }
+        .perplexity-color-text { color: #00BFFF !important; }
+        .perplexity-color-border { border-color: #00BFFF !important; box-shadow: 0 0 10px rgba(0, 191, 255, 0.6) !important; }
+        .perplexity-color-cta { background-color: #00BFFF !important; box-shadow: 0 0 10px rgba(0, 191, 255, 0.6) !important; color: #000 !important; }
+
+        /* Ajuste do botão CTA padrão para não afetar os botões coloridos */
+        .cta-button.default-neon {
+            background-color: #00ff00; 
+            color: #000;
+        }
+
+        /* ======================================================= */
+        /* Estilos do Dashboard Terminal (Não mais usado, mas mantidos) */
+        /* ======================================================= */
+
+        .dashboard-container-terminal {
+            width: 100%;
+            padding: 2rem;
+            flex-direction: column;
+            gap: 2rem;
+            color: white; /* Ensure dashboard text is visible */
+            max-width: 900px; 
+            margin: 2rem auto;
+            background-color: rgba(0, 0, 0, 0.9);
+            border: 2px solid #00ff00;
+            box-shadow: 0 0 15px rgba(0, 255, 0, 0.8);
+            border-radius: 8px;
+        }
+        
+        .dashboard-grid-terminal {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 1rem;
+        }
+        .icon-card-terminal {
+            background-color: rgba(0, 0, 0, 0.7);
+            border: 1px solid #00ff00;
+            box-shadow: 0 0 8px rgba(0, 255, 0, 0.4);
+            color: #00ff00;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            cursor: pointer;
+            border-radius: 8px;
+            padding: 1.5rem;
+            text-align: center;
+        }
+        .icon-card-terminal:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 0 15px rgba(0, 255, 0, 0.8);
+        }
+        .icon-card-terminal i {
+            font-size: 3rem;
+            color: #00ff00;
+            margin-bottom: 0.75rem;
+        }
+
+        @media (max-width: 768px) {
+            .dashboard-container-terminal {
+                padding: 1rem;
+            }
+        }
+    </style>
+</head>
+<body class="antialiased">
+    
+    <!-- Canvas para o Efeito Matrix (VERDE DE VOLTA) -->
+    <canvas id="matrix-canvas"></canvas>
+
+    <!-- Conteúdo principal com overlay -->
+    <div class="content-overlay">
+
+        <!-- Header / Navbar -->
+        <header class="sticky top-0 z-50 bg-[#0d1117] bg-opacity-95 shadow-xl backdrop-blur-sm border-b-2 border-[#00ff00]">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex justify-between items-center h-16">
+                    <!-- Logo -->
+                    <a href="#" class="flex items-center space-x-2 text-2xl font-extrabold text-white">
+                        <!-- AI Chip Icon - Neon Green -->
+                        <svg class="w-8 h-8 text-neon" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 12h2m10 0h2M7 5h10a2 2 0 012 2v10a2 2 0 01-2 2H7a2 2 0 01-2-2V7a2 2 0 012-2z" />
+                        </svg>
+                        <span class="text-neon tracking-wider">Arsenal Digital</span>
+                    </a>
+
+                    <!-- Navigation and CTA -->
+                    <nav class="hidden md:flex space-x-8 items-center">
+                        <a href="#pricing-module" class="text-lg font-medium text-neon hover:underline transition duration-150">/Módulos</a>
+                        <!-- Link /contato -->
+                        <a href="https://wa.me/558896410581" target="_blank" rel="noopener noreferrer" class="text-lg font-medium text-neon hover:underline transition duration-150">/Contato</a>
+                    </nav>
+                </div>
+            </div>
+        </header>
+
+        <!-- Hero Section -->
+        <section class="py-16 sm:py-24">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+                
+                <div class="terminal-box max-w-4xl mx-auto border-[#00ff00] p-6 sm:p-10">
+                    <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold leading-tight mb-6 text-neon">
+                        <span class="block">>>> INICIANDO SISTEMA IA</span>
+                        <span class="text-sm text-secondary">Acesso Total à Matriz de Ferramentas.</span>
+                    </h1>
+                    <p class="text-lg sm:text-xl text-gray-400 mb-10 max-w-3xl mx-auto">
+                        [EXEC] Automatize o futuro. Nossas ferramentas de IA são seu console para o crescimento ilimitado.
+                    </p>
+                    <div class="flex flex-col sm:flex-row justify-center space-y-4 sm:space-y-0 sm:space-x-4">
+                        <a href="#dashboard-container" class="px-10 py-3 rounded-lg cta-button default-neon text-xl font-bold tracking-wide">
+                            INICIAR ACESSO
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- A seção de Dashboard foi removida daqui, como solicitado. -->
+        
+
+        <!-- NOVA SEÇÃO: Telegram CTA (Comunidade Gratuita) -->
+        <section class="mb-24">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="terminal-box bg-gray-900 border-[3px] border-neon p-6 sm:p-10 text-center max-w-4xl mx-auto">
+                    <!-- Ícone do Telegram (SVG simples) -->
+                    <svg class="w-12 h-12 text-neon mx-auto mb-4" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.33 7.02l-3.32 7.74c-.21.48-.82.63-1.25.32l-2.77-2.15c-.34-.26-.34-.65-.01-.91l5.47-5.06c.21-.19.46-.07.3-.17-.18-.11-.47.01-.3.17zm-6.19 5.86l-.54 1.84c-.16.54-.53.59-.87.27l-1.92-1.84c-.34-.32-.23-.62.06-.52l1.37.42 2.62-2.31c.32-.28.66-.02.48.24l-1.3 2.04z"/>
+                    </svg>
+                    
+                    <h3 class="text-2xl sm:text-3xl font-extrabold text-white mb-2">
+                        // COMUNIDADE GRATUITA
+                    </h3>
+                    <p class="text-gray-400 mb-6">
+                        Junte-se ao nosso grupo exclusivo no Telegram para receber dicas, tutoriais e novidades sobre IA em tempo real.
+                    </p>
+                    <a href="https://t.me/seugrupotelegram" target="_blank" rel="noopener noreferrer" class="px-8 py-3 rounded-lg cta-button default-neon text-lg font-bold">
+                        ENTRAR GRUPO TELEGRAM
+                    </a>
+                </div>
+            </div>
+        </section>
+        
+        <!-- NOVA SEÇÃO: Comunidade VIP (Apenas Clientes) - CONTEÚDO ATUALIZADO -->
+        <section class="mb-24">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <!-- Estilo de Caixa Mais Fechada e Exclusiva -->
+                <div class="terminal-box bg-gray-900 border-[3px] border-white p-6 sm:p-10 text-center max-w-4xl mx-auto shadow-xl shadow-cyan-500/50">
+                    <!-- Ícone de Cadeado/Acesso (para indicar exclusividade) -->
+                    <svg class="w-12 h-12 text-white mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-4a2 2 0 00-2-2H6a2 2 0 00-2 2v4a2 2 0 002 2z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 9V7a3 3 0 00-6 0v2"></path>
+                    </svg>
+                    
+                    <h3 class="text-2xl sm:text-3xl font-extrabold text-white mb-2">
+                        // ACESSO VIP CLIENTES
+                    </h3>
+                    <p class="text-lg font-semibold text-neon mb-4">
+                        Comunidade Exclusiva para Clientes Premium.
+                    </p>
+                    
+                    <ul class="text-left space-y-3 mb-8 text-gray-300 max-w-sm mx-auto">
+                        <li class="flex items-center">
+                            <span class="text-neon mr-3">></span> **Cursos Gratuitos:** Acesso à nossa biblioteca de cursos essenciais de IA.
+                        </li>
+                        <li class="flex items-center">
+                            <span class="text-neon mr-3">></span> **Suporte VIP:** Atendimento prioritário e resoluções mais rápidas.
+                        </li>
+                        <li class="flex items-center">
+                            <span class="text-neon mr-3">></span> **Conteúdo Exclusivo:** Acesso antecipado a guias, e-books e tutoriais.
+                        </li>
+                    </ul>
+
+                    <!-- O botão aqui pode levar a uma página de login ou checagem de status de cliente -->
+                    <a href="#" class="px-8 py-3 rounded-lg cta-button text-lg font-bold bg-white text-black hover:bg-gray-200 shadow-xl">
+                        VALIDAR ACESSO CLIENTE
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- Pricing Section - Modular (Módulos Mensais Individuais) -->
+        <section id="pricing-module" class="py-16 sm:py-20">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center mb-16">
+                    <span class="text-lg font-semibold text-neon">// MÓDULOS AVULSOS</span>
+                    <h2 class="text-4xl font-extrabold text-white mt-2">Planos Mensais por Ferramenta</h2>
+                    <p class="text-gray-400 mt-3">Escolha os módulos que você precisa, sem compromisso.</p>
+                </div>
+
+                <!-- ATUALIZADO: Grid de 2 colunas em mobile e desktop (para módulos) -->
+                <div id="modular-pricing-grid" class="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-4 gap-4 md:gap-8">
+                    <!-- Cards de ferramentas serão injetados aqui pelo JavaScript -->
+                </div>
+            </div>
+        </section>
+        
+        <!-- SECTION: Canva (Mensal e 3 Meses) -->
+        <section id="canva-plans" class="py-16 sm:py-20">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center mb-16">
+                    <span class="text-lg font-semibold canva-color-text">// CANVA EQUIPE</span>
+                    <h2 class="text-4xl font-extrabold text-white mt-2">Design Colaborativo: Equipe Canva</h2>
+                </div>
+
+                <!-- ATUALIZADO: Forçando 2 colunas em mobile, 2 em desktop -->
+                <div class="grid grid-cols-2 md:grid-cols-2 gap-4 md:gap-8 max-w-4xl mx-auto items-stretch">
+                    
+                    <!-- Canva Mensal -->
+                    <div class="terminal-box p-4 sm:p-10 text-center flex flex-col canva-color-border h-full">
+                        <h3 class="text-2xl md:text-3xl font-extrabold canva-color-text mb-4">:: MENSAL ::</h3>
+                        <p class="text-gray-400 mb-6 text-sm">Flexibilidade total. 1 Ciclo.</p>
+                        
+                        <div class="mb-8">
+                            <span class="text-4xl md:text-5xl font-extrabold canva-color-text">R$10</span>
+                            <span class="text-base md:text-xl font-medium text-gray-400">,00/mês</span>
+                        </div>
+                        
+                        <ul class="text-left space-y-3 mb-10 flex-grow text-gray-300 text-sm">
+                            <li class="flex items-center">
+                                <span class="canva-color-text mr-3">></span> Design Gráfico Simplificado
+                            </li>
+                            <li class="flex items-center">
+                                <span class="canva-color-text mr-3">></span> Milhares de Templates Premium
+                            </li>
+                            <li class="flex items-center">
+                                <span class="canva-color-text mr-3">></span> Ferramentas de IA para Criação
+                            </li>
+                        </ul>
+                        
+                        <a href="#" class="mt-auto px-4 py-3 rounded-lg cta-button canva-color-cta text-sm md:text-base">
+                            ATIVAR MENSAL CANVA
+                        </a>
+                    </div>
+
+                    <!-- Canva 3 Meses (Trimestral) -->
+                    <div class="relative terminal-box bg-gray-900 border-[3px] canva-color-border p-4 sm:p-10 text-center flex flex-col transform md:scale-105 h-full">
+                        <span class="discount-tag text-xs font-bold px-3 py-1 rounded-full absolute -top-3 left-1/2 transform -translate-x-1/2 canva-color-cta">ECONOMIZE 10%</span>
+                        <h3 class="text-2xl md:text-3xl font-extrabold canva-color-text mb-4">:: TRIMESTRAL ::</h3>
+                        <p class="text-gray-400 mb-6 text-sm">Compromisso trimestral. Desconto aplicado.</p>
+                        
+                        <div class="mb-8">
+                            <!-- Valor Total em Destaque -->
+                            <span class="text-4xl md:text-5xl font-extrabold canva-color-text block">R$27,00</span>
+                            <!-- Valor por mês em Subtítulo -->
+                            <p class="text-sm text-gray-500 mt-1">(R$9,00/mês)</p>
+                        </div>
+                        
+                        <ul class="text-left space-y-3 mb-10 flex-grow text-gray-300 text-sm">
+                            <li class="flex items-center">
+                                <span class="canva-color-text mr-3">></span> Design Gráfico Simplificado
+                            </li>
+                            <li class="flex items-center">
+                                <span class="canva-color-text mr-3">></span> Milhares de Templates Premium
+                            </li>
+                            <li class="flex items-center">
+                                <span class="canva-color-text mr-3">></span> Ferramentas de IA para Criação
+                            </li>
+                            <li class="flex items-center">
+                                <span class="canva-color-text mr-3">></span> Suporte Prioritário
+                            </li>
+                        </ul>
+                        
+                        <a href="#" class="mt-auto px-4 py-3 rounded-lg cta-button canva-color-cta text-sm md:text-base">
+                            ATIVAR 3 MESES CANVA
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: CapCut (Mensal, 3 Meses e 6 Meses) -->
+        <section id="capcut-plans" class="py-16 sm:py-20">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center mb-16">
+                    <span class="text-lg font-semibold capcut-color-text">// CAPCUT EDIÇÃO</span>
+                    <h2 class="text-4xl font-extrabold text-white mt-2">Edição de Vídeo: CapCut Pro</h2>
+                </div>
+
+                <!-- ATUALIZADO: Forçando 1 coluna em mobile para os 3 planos, 3 em desktop -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-8 max-w-6xl mx-auto items-stretch">
+                    
+                    <!-- CapCut Mensal -->
+                    <div class="terminal-box p-4 sm:p-10 text-center flex flex-col capcut-color-border h-full">
+                        <h3 class="text-2xl md:text-3xl font-extrabold capcut-color-text mb-4">:: MENSAL ::</h3>
+                        <p class="text-gray-400 mb-6 text-sm">Máxima flexibilidade. 1 Ciclo.</p>
+                        
+                        <div class="mb-8">
+                            <span class="text-4xl md:text-5xl font-extrabold capcut-color-text">R$24</span>
+                            <span class="text-base md:text-xl font-medium text-gray-400">,90/mês</span>
+                        </div>
+                        
+                        <ul class="text-left space-y-3 mb-10 flex-grow text-gray-300 text-sm">
+                            <li class="flex items-center">
+                                <span class="capcut-color-text mr-3">></span> Ferramentas de Edição Pro
+                            </li>
+                            <li class="flex items-center">
+                                <span class="capcut-color-text mr-3">></span> Remoção de Fundo Inteligente
+                            </li>
+                            <li class="flex items-center">
+                                <span class="capcut-color-text mr-3">></span> Suporte Padrão
+                            </li>
+                        </ul>
+                        
+                        <a href="#" class="mt-auto px-4 py-3 rounded-lg cta-button capcut-color-cta text-xs md:text-sm">
+                            ATIVAR MENSAL
+                        </a>
+                    </div>
+
+                    <!-- CapCut 3 Meses (10% off) -->
+                    <div class="relative terminal-box bg-gray-900 border-[3px] capcut-color-border p-4 sm:p-10 text-center flex flex-col transform md:scale-105 h-full">
+                        <span class="discount-tag text-xs font-bold px-3 py-1 rounded-full absolute -top-3 left-1/2 transform -translate-x-1/2 capcut-color-cta">ECONOMIZE 10%</span>
+                        <h3 class="text-2xl md:text-3xl font-extrabold capcut-color-text mb-4">:: TRIMESTRAL ::</h3>
+                        <p class="text-gray-400 mb-6 text-sm">Compromisso trimestral. Desconto aplicado.</p>
+                        
+                        <div class="mb-8">
+                            <!-- Valor Total em Destaque -->
+                            <span class="text-4xl md:text-5xl font-extrabold capcut-color-text block">R$67,23</span>
+                            <!-- Valor por mês em Subtítulo -->
+                            <p class="text-sm text-gray-500 mt-1">(R$22,41/mês)</p>
+                        </div>
+                        
+                        <ul class="text-left space-y-3 mb-10 flex-grow text-gray-300 text-sm">
+                            <li class="flex items-center">
+                                <span class="capcut-color-text mr-3">></span> Ferramentas de Edição Pro
+                            </li>
+                            <li class="flex items-center">
+                                <span class="capcut-color-text mr-3">></span> Remoção de Fundo Inteligente
+                            </li>
+                            <li class="flex items-center">
+                                <span class="capcut-color-text mr-3">></span> Suporte Prioritário
+                            </li>
+                        </ul>
+                        
+                        <a href="#" class="mt-auto px-4 py-3 rounded-lg cta-button capcut-color-cta text-xs md:text-sm">
+                            ATIVAR 3 MESES
+                        </a>
+                    </div>
+
+                    <!-- CapCut 6 Meses (15% off) -->
+                    <!-- Removido o 'hidden sm:flex' para que apareça em mobile. Col grid-cols-1 forçado pelo container. -->
+                    <div class="terminal-box p-4 sm:p-10 text-center flex flex-col capcut-color-border h-full">
+                        <h3 class="text-2xl md:text-3xl font-extrabold capcut-color-text mb-4">:: SEMESTRAL ::</h3>
+                        <p class="text-gray-400 mb-6 text-sm">Compromisso semestral. Maior economia.</p>
+                        
+                        <div class="mb-8">
+                            <!-- Valor Total em Destaque -->
+                            <span class="text-4xl md:text-5xl font-extrabold capcut-color-text block">R$127,02</span>
+                            <!-- Valor por mês em Subtítulo -->
+                            <p class="text-sm text-gray-500 mt-1">(R$21,17/mês)</p>
+                        </div>
+                        
+                        <ul class="text-left space-y-3 mb-10 flex-grow text-gray-300 text-sm">
+                            <li class="flex items-center">
+                                <span class="capcut-color-text mr-3">></span> Ferramentas de Edição Pro
+                            </li>
+                            <li class="flex items-center">
+                                <span class="capcut-color-text mr-3">></span> Remoção de Fundo Inteligente
+                            </li>
+                            <li class="flex items-center">
+                                <span class="capcut-color-text mr-3">></span> Suporte Dedicado
+                            </li>
+                        </ul>
+                        
+                        <a href="#" class="mt-auto px-4 py-3 rounded-lg cta-button capcut-color-cta text-xs md:text-sm">
+                            ATIVAR 6 MESES
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: Gemini (Mensal e Anual) -->
+        <section id="gemini-plans" class="py-16 sm:py-20">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center mb-16">
+                    <span class="text-lg font-semibold gemini-color-text">// GEMINI PRO</span>
+                    <h2 class="text-4xl font-extrabold text-white mt-2">Assistência de IA: Gemini Pro</h2>
+                </div>
+
+                <!-- ATUALIZADO: Forçando 2 colunas em mobile, 2 em desktop -->
+                <div class="grid grid-cols-2 md:grid-cols-2 gap-4 md:gap-8 max-w-4xl mx-auto items-stretch">
+                    
+                    <!-- Gemini Mensal -->
+                    <div class="terminal-box p-4 sm:p-10 text-center flex flex-col gemini-color-border h-full">
+                        <h3 class="text-2xl md:text-3xl font-extrabold gemini-color-text mb-4">:: MENSAL ::</h3>
+                        <p class="text-gray-400 mb-6 text-sm">Flexibilidade total. 1 Ciclo.</p>
+                        
+                        <div class="mb-8">
+                            <span class="text-4xl md:text-5xl font-extrabold gemini-color-text">R$59</span>
+                            <span class="text-base md:text-xl font-medium text-gray-400">,90/mês</span>
+                        </div>
+                        
+                        <ul class="text-left space-y-3 mb-10 flex-grow text-gray-300 text-sm">
+                            <li class="flex items-center">
+                                <span class="gemini-color-text mr-3">></span> Acesso aos Modelos Gemini Avançados
+                            </li>
+                            <li class="flex items-center">
+                                <span class="gemini-color-text mr-3">></span> Geração de Conteúdo e Código
+                            </li>
+                            <li class="flex items-center">
+                                <span class="gemini-color-text mr-3">></span> Integração Completa com Ecossistema
+                            </li>
+                        </ul>
+                        
+                        <a href="#" class="mt-auto px-4 py-3 rounded-lg cta-button gemini-color-cta text-sm md:text-base">
+                            ATIVAR MENSAL
+                        </a>
+                    </div>
+
+                    <!-- Gemini Anual (Destaque) -->
+                    <div class="relative terminal-box bg-gray-900 border-[3px] gemini-color-border p-4 sm:p-10 text-center flex flex-col transform md:scale-105 h-full">
+                        <span class="discount-tag text-xs font-bold px-3 py-1 rounded-full absolute -top-3 left-1/2 transform -translate-x-1/2 gemini-color-cta">ECONOMIZE 15%</span>
+                        <h3 class="text-2xl md:text-3xl font-extrabold gemini-color-text mb-4">:: ANUAL ::</h3>
+                        <p class="text-gray-400 mb-6 text-sm">Melhor custo-benefício. Pago anualmente.</p>
+                        
+                        <div class="mb-8">
+                            <!-- Valor Total em Destaque -->
+                            <span class="text-4xl md:text-5xl font-extrabold gemini-color-text block">R$610,92</span>
+                            <!-- Valor por mês em Subtítulo -->
+                            <p class="text-sm text-gray-500 mt-1">(R$50,91/mês)</p>
+                        </div>
+                        
+                        <ul class="text-left space-y-3 mb-10 flex-grow text-gray-300 text-sm">
+                             <li class="flex items-center">
+                                <span class="gemini-color-text mr-3">></span> Acesso aos Modelos Gemini Avançados
+                            </li>
+                            <li class="flex items-center">
+                                <span class="gemini-color-text mr-3">></span> Geração de Conteúdo e Código
+                            </li>
+                            <li class="flex items-center">
+                                <span class="gemini-color-text mr-3">></span> Integração Completa com Ecossistema
+                            </li>
+                            <li class="flex items-center">
+                                <span class="gemini-color-text mr-3">></span> Suporte Prioritário
+                            </li>
+                        </ul>
+                        
+                        <a href="#" class="mt-auto px-4 py-3 rounded-lg cta-button gemini-color-cta text-sm md:text-base">
+                            ATIVAR ANUAL
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- SECTION: ChatGPT (Mensal, 3 Meses e 6 Meses) -->
+        <section id="chatgpt-plans" class="py-16 sm:py-20">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center mb-16">
+                    <span class="text-lg font-semibold chatgpt-color-text">// CHATGPT AVANÇADO</span>
+                    <h2 class="text-4xl font-extrabold text-white mt-2">Modelos de Linguagem: ChatGPT</h2>
+                </div>
+
+                <!-- ATUALIZADO: Forçando 1 coluna em mobile para os 3 planos, 3 em desktop -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-8 max-w-6xl mx-auto items-stretch">
+                    
+                    <!-- ChatGPT Mensal -->
+                    <div class="terminal-box p-4 sm:p-10 text-center flex flex-col chatgpt-color-border h-full">
+                        <h3 class="text-2xl md:text-3xl font-extrabold chatgpt-color-text mb-4">:: MENSAL ::</h3>
+                        <p class="text-gray-400 mb-6 text-sm">Máxima flexibilidade. 1 Ciclo.</p>
+                        
+                        <div class="mb-8">
+                            <span class="text-4xl md:text-5xl font-extrabold chatgpt-color-text">R$59</span>
+                            <span class="text-base md:text-xl font-medium text-gray-400">,90/mês</span>
+                        </div>
+                        
+                        <ul class="text-left space-y-3 mb-10 flex-grow text-gray-300 text-sm">
+                            <li class="flex items-center">
+                                <span class="chatgpt-color-text mr-3">></span> Acesso aos Modelos GPT-4
+                            </li>
+                            <li class="flex items-center">
+                                <span class="chatgpt-color-text mr-3">></span> Criação de Conteúdo Avançada
+                            </li>
+                            <li class="flex items-center">
+                                <span class="chatgpt-color-text mr-3">></span> Suporte Padrão
+                            </li>
+                        </ul>
+                        
+                        <a href="#" class="mt-auto px-4 py-3 rounded-lg cta-button chatgpt-color-cta text-sm md:text-base">
+                            ATIVAR MENSAL
+                        </a>
+                    </div>
+
+                    <!-- ChatGPT 3 Meses (Destaque/Desconto) -->
+                    <div class="relative terminal-box bg-gray-900 border-[3px] chatgpt-color-border p-4 sm:p-10 text-center flex flex-col transform md:scale-105 h-full">
+                        <span class="discount-tag text-xs font-bold px-3 py-1 rounded-full absolute -top-3 left-1/2 transform -translate-x-1/2 chatgpt-color-cta">ECONOMIZE 10%</span>
+                        <h3 class="text-2xl md:text-3xl font-extrabold chatgpt-color-text mb-4">:: TRIMESTRAL ::</h3>
+                        <p class="text-gray-400 mb-6 text-sm">Compromisso trimestral. Desconto aplicado.</p>
+                        
+                        <div class="mb-8">
+                            <!-- Valor Total em Destaque -->
+                            <span class="text-4xl md:text-5xl font-extrabold chatgpt-color-text block">R$161,73</span>
+                            <!-- Valor por mês em Subtítulo -->
+                            <p class="text-sm text-gray-500 mt-1">(R$53,91/mês)</p>
+                        </div>
+                        
+                        <ul class="text-left space-y-3 mb-10 flex-grow text-gray-300 text-sm">
+                            <li class="flex items-center">
+                                <span class="chatgpt-color-text mr-3">></span> Acesso aos Modelos GPT-4
+                            </li>
+                            <li class="flex items-center">
+                                <span class="chatgpt-color-text mr-3">></span> Criação de Conteúdo Avançada
+                            </li>
+                            <li class="flex items-center">
+                                <span class="chatgpt-color-text mr-3">></span> Suporte Prioritário
+                            </li>
+                        </ul>
+                        
+                        <a href="#" class="mt-auto px-4 py-3 rounded-lg cta-button chatgpt-color-cta text-sm md:text-base">
+                            ATIVAR 3 MESES
+                        </a>
+                    </div>
+
+                    <!-- ChatGPT 6 Meses -->
+                    <!-- Removido o 'hidden md:flex' para que apareça em mobile. Col grid-cols-1 forçado pelo container. -->
+                    <div class="terminal-box p-4 sm:p-10 text-center flex flex-col chatgpt-color-border h-full">
+                        <h3 class="text-2xl md:text-3xl font-extrabold chatgpt-color-text mb-4">:: SEMESTRAL ::</h3>
+                        <p class="text-gray-400 mb-6 text-sm">Compromisso semestral. Maior economia.</p>
+                        
+                        <div class="mb-8">
+                            <!-- Valor Total em Destaque -->
+                            <span class="text-4xl md:text-5xl font-extrabold chatgpt-color-text block">R$305,46</span>
+                            <!-- Valor por mês em Subtítulo -->
+                            <p class="text-sm text-gray-500 mt-1">(R$50,91/mês)</p>
+                        </div>
+                        
+                        <ul class="text-left space-y-3 mb-10 flex-grow text-gray-300 text-sm">
+                            <li class="flex items-center">
+                                <span class="chatgpt-color-text mr-3">></span> Acesso aos Modelos GPT-4
+                            </li>
+                            <li class="flex items-center">
+                                <span class="chatgpt-color-text mr-3">></span> Criação de Conteúdo Avançada
+                            </li>
+                            <li class="flex items-center">
+                                <span class="chatgpt-color-text mr-3">></span> Suporte Dedicado
+                            </li>
+                        </ul>
+                        
+                        <a href="#" class="mt-auto px-4 py-3 rounded-lg cta-button chatgpt-color-cta text-sm md:text-base">
+                            ATIVAR 6 MESES
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: Perplexity Pro (Mensal e Anual) -->
+        <section id="perplexity-plans" class="py-16 sm:py-20">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center mb-16">
+                    <span class="text-lg font-semibold perplexity-color-text">// PERPLEXITY PRO</span>
+                    <h2 class="text-4xl font-extrabold text-white mt-2">Acesso Avançado: Perplexity Pro</h2>
+                </div>
+
+                <!-- ATUALIZADO: Forçando 2 colunas em mobile, 2 em desktop -->
+                <div class="grid grid-cols-2 md:grid-cols-2 gap-4 md:gap-8 max-w-4xl mx-auto items-stretch">
+                    
+                    <!-- Perplexity Mensal -->
+                    <div class="terminal-box p-4 sm:p-10 text-center flex flex-col perplexity-color-border h-full">
+                        <h3 class="text-2xl md:text-3xl font-extrabold perplexity-color-text mb-4">:: MENSAL ::</h3>
+                        <p class="text-gray-400 mb-6 text-sm">Flexibilidade total. Cancele a qualquer momento.</p>
+                        
+                        <div class="mb-8">
+                            <span class="text-4xl md:text-5xl font-extrabold perplexity-color-text">R$69</span>
+                            <span class="text-base md:text-xl font-medium text-gray-400">,90/mês</span>
+                        </div>
+                        
+                        <ul class="text-left space-y-3 mb-10 flex-grow text-gray-300 text-sm">
+                            <li class="flex items-center">
+                                <span class="perplexity-color-text mr-3">></span> Busca Conversacional Ilimitada
+                            </li>
+                            <li class="flex items-center">
+                                <span class="perplexity-color-text mr-3">></span> Acesso a 5 modelos de IA
+                            </li>
+                            <li class="flex items-center">
+                                <span class="perplexity-color-text mr-3">></span> Fontes e Referências Detalhadas
+                            </li>
+                        </ul>
+                        
+                        <a href="#" class="mt-auto px-4 py-3 rounded-lg cta-button perplexity-color-cta text-sm md:text-base">
+                            ATIVAR MENSAL
+                        </a>
+                    </div>
+
+                    <!-- Perplexity Anual (Destaque) -->
+                    <div class="relative terminal-box bg-gray-900 border-[3px] perplexity-color-border p-4 sm:p-10 text-center flex flex-col transform md:scale-105 h-full">
+                        <span class="discount-tag text-xs font-bold px-3 py-1 rounded-full absolute -top-3 left-1/2 transform -translate-x-1/2 perplexity-color-cta">ECONOMIZE 15%</span>
+                        <h3 class="text-2xl md:text-3xl font-extrabold perplexity-color-text mb-4">:: ANUAL ::</h3>
+                        <p class="text-gray-400 mb-6 text-sm">Melhor custo-benefício. Pago anualmente.</p>
+                        
+                        <div class="mb-8">
+                            <!-- Valor Total em Destaque -->
+                            <span class="text-4xl md:text-5xl font-extrabold perplexity-color-text block">R$712,90</span>
+                            <!-- Valor por mês em Subtítulo -->
+                            <p class="text-sm text-gray-500 mt-1">(R$59,41/mês)</p>
+                        </div>
+                        
+                        <ul class="text-left space-y-3 mb-10 flex-grow text-gray-300 text-sm">
+                            <li class="flex items-center">
+                                <span class="perplexity-color-text mr-3">></span> Busca Conversacional Ilimitada
+                            </li>
+                            <li class="flex items-center">
+                                <span class="perplexity-color-text mr-3">></span> Acesso a 5 modelos de IA
+                            </li>
+                            <li class="flex items-center">
+                                <span class="perplexity-color-text mr-3">></span> Fontes e Referências Detalhadas
+                            </li>
+                             <li class="flex items-center">
+                                <span class="perplexity-color-text mr-3">></span> Suporte Prioritário
+                            </li>
+                        </ul>
+                        
+                        <a href="#" class="mt-auto px-4 py-3 rounded-lg cta-button perplexity-color-cta text-sm md:text-base">
+                            ATIVAR ANUAL
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Footer -->
+        <footer id="contact" class="py-12 bg-gray-900 border-t-2 border-[#00ff00]">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center">
+                    <!-- Link de Contato com WhatsApp (CORRIGIDO) -->
+                    <a href="https://wa.me/558896410581" target="_blank" rel="noopener noreferrer" class="text-neon text-lg mb-2 inline-flex items-center hover:underline">
+                        <!-- Icone WhatsApp (SVG simples para manter a estética) -->
+                        <svg class="w-6 h-6 mr-2" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M12.039 2.001c-5.52 0-9.998 4.478-9.998 9.998 0 1.956.577 3.896 1.674 5.568L2.001 22.037l4.582-1.22c1.606.877 3.488 1.341 5.456 1.341 5.52 0 9.998-4.478 9.998-9.998S17.559 2.001 12.039 2.001zm0 18.175c-1.74 0-3.41-.497-4.82-1.442l-.348-.207-3.56 1.05 1.077-3.43-.228-.358c-.976-1.55-1.49-3.344-1.49-5.215 0-4.57 3.71-8.28 8.28-8.28s8.28 3.71 8.28 8.28-3.71 8.28-8.28 8.28zm4.496-5.405c-.244-.122-.993-.489-1.49-.607-.497-.122-.857-.061-1.218.49-.36.551-.497.668-.993.818-.496.151-1.216.031-2.315-.718-1.527-1.042-2.547-2.736-2.853-3.287-.306-.551-.034-.857.244-1.139.244-.275.49-.607.734-.913.244-.306.326-.549.497-.913.171-.362.086-.689-.041-.971-.122-.276-1.12-2.693-1.536-3.693-.404-.997-.811-.857-1.117-.857-.275 0-.582-.031-.888-.031-.306 0-.796.117-1.218.607-.421.49-.78 1.127-.78 2.316 0 1.216.796 2.457 1.141 2.872.345.415 2.14 3.513 5.166 4.887 3.025 1.374 3.025 1.096 3.565.98 1.408-.306 2.174-1.18 2.42-1.536.244-.363.159-.606.117-.912-.04-.306-.159-.551-.306-.857z"/>
+                        </svg>
+                        /WHATSAPP: +55 (88) 9641-0581
+                    </a>
+                    <p class="text-sm text-gray-500 mt-2">Matriz de Conhecimento © 2025 Arsenal Digital. Todos os direitos reservados. :: Status: ONLINE ::</p>
+                </div>
+            </div>
+        </footer>
+    </div>
+    
+    <script>
+        // Lógica da Animação Matrix (MANTIDA EM VERDE)
+        const canvas = document.getElementById('matrix-canvas');
+        const ctx = canvas.getContext('2d');
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            columns = canvas.width / fontSize;
+            drops = [];
+            for (let x = 0; x < columns; x++) {
+                drops[x] = 1;
+            }
+        }
+
+        let drops = [];
+        const fontSize = 18; 
+        let columns;
+        const characters = 'अकगघङचछजझञटठडढणतथदधनपफबभमयरलवशषसहआएऐओऔकखगघङचछजझञटठडढणतथदधनपफबभमयरलवशषसहabcdefghijklmnopqrstuvwxyz0123456789';
+        
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        function draw() {
+            // Fundo semi-transparente para o rastro (Fundo preto/verde escuro)
+            ctx.fillStyle = 'rgba(13, 17, 23, 0.1)'; 
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Cor e fonte dos caracteres (Neon Green)
+            ctx.fillStyle = '#0f0'; 
+            ctx.font = `${fontSize}px Roboto Mono`; 
+
+            for (let i = 0; i < drops.length; i++) {
+                const text = characters.charAt(Math.floor(Math.random() * characters.length));
+                ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+
+                if (drops[i] * fontSize > canvas.height * 0.95 && Math.random() > 0.975) {
+                    drops[i] = 0;
+                }
+                drops[i]++;
+            }
+        }
+        
+        // --- Lógica de Preços Modulares (Módulos Avulsos) ---
+
+        // Dados das ferramentas (Módulos Mensais)
+        const modularTools = [
+            { name: "Midjourney", price: 69.90, desc: "Geração de arte e imagens de alta fidelidade." },
+            { name: "Leonardo AI", price: 49.90, desc: "Criação de imagens 3D e edição visual avançada." },
+            { name: "Pika Labs", price: 59.90, desc: "Geração de vídeos curtos a partir de texto ou imagem." },
+            { name: "Grok", price: 79.90, desc: "IA conversacional e de pesquisa com foco em ironia." },
+            { name: "Freepik", price: 39.90, desc: "Acesso total a modelos e ativos visuais." },
+            { name: "ElevenLabs", price: 44.90, desc: "Síntese de voz realista e clonagem de áudio." },
+            { name: "Semrush", price: 89.90, desc: "Otimização de SEO, pesquisa de palavras-chave e análise de mercado." },
+            { name: "Lovable", price: 34.90, desc: "Ferramenta de engajamento e relacionamento com o cliente." },
+            { name: "Envato Elements", price: 64.90, desc: "Conteúdo premium: templates, vídeos, áudios e gráficos." },
+            { name: "Hailou", price: 39.90, desc: "Otimização de SEO, automação e análise de conteúdo." },
+            { name: "Runway", price: 74.90, desc: "Geração e edição de vídeo cinematográfica baseada em IA." }
+        ];
+
+        // Função para renderizar os cartões modulares
+        function renderModularPricing() {
+            const grid = document.getElementById('modular-pricing-grid');
+            let htmlContent = '';
+            const neonColor = 'text-neon';
+            const neonBorder = 'border-[#00ff00]';
+
+            modularTools.forEach(tool => {
+                const card = `
+                    <div class="terminal-box p-4 sm:p-8 text-center flex flex-col justify-between ${neonBorder} h-full">
+                        <div>
+                            <h3 class="text-xl font-bold ${neonColor} mb-1">:: ${tool.name.toUpperCase()} ::</h3>
+                            <p class="text-gray-400 mb-6 text-sm">${tool.desc}</p>
+                        </div>
+                        
+                        <div class="mb-8 mt-auto">
+                            <span class="text-4xl font-extrabold ${neonColor}">R$${tool.price.toFixed(2).replace('.', ',')}</span>
+                            <span class="text-lg font-medium text-gray-400 block">/mês</span>
+                        </div>
+                        
+                        <ul class="text-left space-y-2 mb-6 text-gray-300 text-sm flex-grow">
+                            <li class="flex items-center">
+                                <span class="text-neon mr-2">></span> Uso Limitado da Ferramenta (Conforme Plano)
+                            </li>
+                            <li class="flex items-center">
+                                <span class="text-neon mr-2">></span> Acesso Premium
+                            </li>
+                        </ul>
+                        
+                        <a href="#" class="px-6 py-2 rounded-lg cta-button default-neon text-sm mt-auto">
+                            ASSINAR MÓDULO
+                        </a>
+                    </div>
+                `;
+                htmlContent += card;
+            });
+
+            grid.innerHTML = htmlContent;
+        }
+
+        // Inicia o loop de animação e renderiza os preços ao carregar a janela
+        window.onload = function () {
+              setInterval(draw, 50); // Matrix
+              renderModularPricing();
+        }
+    </script>
+</body>
+</html>
